@@ -126,6 +126,19 @@ The UI includes pre-configured presets:
 
 See [docs/twilio-integration.md](docs/twilio-integration.md) for full API documentation.
 
+## Use from other agents (MCP)
+
+The Twilio server is also an MCP server with an MCP App, so Claude, ChatGPT,
+Agentify and other MCP hosts can place calls, watch the live transcript in an
+inline call monitor, and read the outcome.
+
+1. Set `MCP_AUTH_TOKEN` in `.env` (`openssl rand -hex 32`) and restart.
+2. Add `https://<PUBLIC_DOMAIN>/twilio/mcp/<token>` as a custom connector, or
+   send the token as a bearer header to `/twilio/mcp`.
+3. Install the skill in `skills/twilio-voice-calls/`.
+
+Details, client setup and limits: [docs/MCP.md](docs/MCP.md).
+
 ## Features
 
 ### Dynamic Agent Creation

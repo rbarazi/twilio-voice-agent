@@ -1,6 +1,5 @@
 import { FastifyInstance } from 'fastify';
-import { endCall } from '../services/twilio-client.js';
-import { callManager } from '../services/call-manager.js';
+import { terminateCall } from '../services/call-control.js';
 import { logger } from '../utils/logger.js';
 
 export async function endCallRoutes(fastify: FastifyInstance) {
@@ -10,12 +9,7 @@ export async function endCallRoutes(fastify: FastifyInstance) {
     try {
       logger.info('Ending call via API', { callSid });
 
-      // End the call via Twilio
-      await endCall(callSid);
-
-      // Update call manager
-      callManager.updateCallStatus(callSid, 'completed');
-      callManager.removeCall(callSid);
+      await terminateCall(callSid, 'Ended from the management UI');
 
       return {
         success: true,

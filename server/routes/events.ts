@@ -1,5 +1,6 @@
 import { FastifyInstance } from 'fastify';
 import { logger } from '../utils/logger.js';
+import { callLog } from '../services/call-log.js';
 
 // Store active WebSocket connections for broadcasting events
 const eventClients = new Set<any>();
@@ -29,6 +30,10 @@ export function broadcastEvent(event: {
   callSid?: string | null;
   data: any;
 }) {
+  // Keep the call's history so it can still be read after the UI disconnects
+  // or the call ends (used by the MCP tools).
+  callLog.recordEvent(event);
+
   const message = JSON.stringify({
     ...event,
     timestamp: new Date().toISOString(),

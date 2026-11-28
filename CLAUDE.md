@@ -24,6 +24,7 @@ npm run server:start     # Start Twilio server in production
 npm run call             # Test outbound call script
 npm run call:reminder    # Test appointment reminder
 npm run call:survey      # Test survey call
+npm run mcp:smoke        # Offline check of the MCP server (no Twilio/OpenAI calls)
 ```
 
 ## Required Environment Variables
@@ -36,6 +37,7 @@ Create `.env` from `.env.sample`:
 - `PUBLIC_DOMAIN` - Public HTTPS domain for Twilio webhooks
 - `PORT` - Twilio server port (default: 5050)
 - `LOG_LEVEL` - Logging level (debug, info, warn, error)
+- `MCP_AUTH_TOKEN` - Optional; enables the MCP endpoint at `/twilio/mcp` (min 24 chars)
 
 ## Architecture
 
@@ -83,11 +85,17 @@ Phone ↔ Twilio ↔ [WebSocket] ↔ Twilio Server ↔ [WebSocket] ↔ OpenAI Re
   - `audio-stream.ts` - Live audio broadcast WebSocket
   - `end-call.ts` - Terminates calls programmatically
   - `health.ts` - Health check endpoint
+  - `mcp.ts` - MCP endpoint (`/twilio/mcp`, Streamable HTTP, token-protected)
+- `server/mcp/` - MCP server for other agents (see `docs/MCP.md`)
+  - `server.ts` - Tools (`place_call`, `get_call`, `end_call`, `list_calls`) and the MCP App resource
+  - `app/` - Call monitor view; `view.ts` bundles it into one HTML document with esbuild
 - `server/agents/` - Agent configurations
   - `outbound-task-agent.ts` - Creates RealtimeAgent with task-specific instructions
 - `server/services/` - Core services
   - `twilio-client.ts` - Twilio SDK wrapper
   - `call-manager.ts` - In-memory call state management (Map-based)
+  - `call-log.ts` - In-memory history (status, transcript) of recent calls, fed by `broadcastEvent`
+  - `call-control.ts` - Start/end/refresh calls; shared by HTTP routes and MCP tools
 - `server/types/index.ts` - TypeScript interfaces (OutboundTask, AgentConfig, CallMetadata)
 - `server/utils/` - Logger and environment validation
 
@@ -242,4 +250,6 @@ Separate WebSocket per call for live audio:
 - `docs/twilio-integration.md` - Complete API documentation
 - `docs/twilio-testing-guide.md` - Testing procedures and debugging
 - `docs/CLOUDFLARE_TUNNEL_SETUP.md` - Production deployment guide
+- `docs/MCP.md` - MCP server, MCP App (spec 2026-01-26) and connecting Claude/ChatGPT
+- `skills/twilio-voice-calls/SKILL.md` - Agent skill for placing calls through the MCP server
 - `docs/FUTURE_IMPROVEMENTS.md` - Planned enhancements

@@ -11,6 +11,7 @@ import { outboundCallRoutes } from './routes/outbound-call.js';
 import { eventRoutes } from './routes/events.js';
 import { audioStreamRoutes } from './routes/audio-stream.js';
 import { endCallRoutes } from './routes/end-call.js';
+import { mcpRoutes } from './routes/mcp.js';
 
 async function start() {
   try {
@@ -44,13 +45,15 @@ async function start() {
     await fastify.register(eventRoutes);
     await fastify.register(audioStreamRoutes);
     await fastify.register(endCallRoutes);
+    await fastify.register(mcpRoutes);
 
     // Error handler
     fastify.setErrorHandler((error, request, reply) => {
       logger.error('Request error', {
         error: error.message,
         stack: error.stack,
-        url: request.url,
+        // The MCP URL can carry its token as a path segment.
+        url: request.url.replace(/(\/twilio\/mcp\/)[^/?]+/, '$1[redacted]'),
         method: request.method,
       });
 

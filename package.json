@@ -14,16 +14,20 @@
     "start": "concurrently \"npm run ui:start\" \"npm run server:start\"",
     "call": "bash scripts/call.sh",
     "call:reminder": "bash scripts/call-reminder.sh",
-    "call:survey": "bash scripts/call-survey.sh"
+    "call:survey": "bash scripts/call-survey.sh",
+    "mcp:smoke": "tsx scripts/mcp-smoke.ts"
   },
   "dependencies": {
     "@fastify/cors": "^11.1.0",
     "@fastify/formbody": "^8.0.2",
     "@fastify/websocket": "^11.2.0",
+    "@modelcontextprotocol/ext-apps": "^1.7.5",
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "@openai/agents": "^0.0.5",
     "@openai/agents-extensions": "^0.1.5",
     "concurrently": "^9.2.1",
     "dotenv": "^16.4.7",
+    "esbuild": "^0.28.2",
     "fastify": "^5.6.1",
     "next": "^15.3.1",
     "openai": "^4.77.3",
@@ -32,7 +36,7 @@
     "tsx": "^4.20.6",
     "twilio": "^5.10.2",
     "uuid": "^11.0.4",
-    "zod": "^3.24.1"
+    "zod": "^3.25.76"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
