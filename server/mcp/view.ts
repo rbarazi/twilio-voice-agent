@@ -1,4 +1,6 @@
 import { build } from 'esbuild';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
@@ -12,6 +14,26 @@ import path from 'node:path';
 
 // Resolved from the working directory, like the npm scripts that start the server.
 const APP_DIR = path.resolve(process.cwd(), 'server/mcp/app');
+
+const SOURCES = ['call-app.html', 'call-app.css', 'call-app.ts'];
+
+/**
+ * Fingerprint of the view's source, used in its `ui://` URI. Hosts cache a view
+ * by URI, so editing the view must change the URI or they keep the old one.
+ * The ext-apps version is included because it is bundled into the view.
+ */
+export const CALL_APP_VERSION = fingerprint();
+
+function fingerprint(): string {
+  const hash = createHash('sha256');
+  for (const name of SOURCES) hash.update(readFileSync(path.join(APP_DIR, name)));
+  hash.update(
+    readFileSync(
+      path.resolve(process.cwd(), 'node_modules/@modelcontextprotocol/ext-apps/package.json')
+    )
+  );
+  return hash.digest('hex').slice(0, 10);
+}
 
 let cached: Promise<string> | null = null;
 

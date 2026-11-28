@@ -133,8 +133,9 @@ Agentify and other MCP hosts can place calls, watch the live transcript in an
 inline call monitor, and read the outcome.
 
 1. Set `MCP_AUTH_TOKEN` in `.env` (`openssl rand -hex 32`) and restart.
-2. Add `https://<PUBLIC_DOMAIN>/twilio/mcp/<token>` as a custom connector, or
-   send the token as a bearer header to `/twilio/mcp`.
+2. Add `https://<PUBLIC_DOMAIN>/twilio/mcp` as a custom connector in Claude or
+   ChatGPT and approve it with that token on the sign-in page. Clients that
+   take a header can send it as a bearer token instead.
 3. Install the skill in `skills/twilio-voice-calls/`.
 
 Details, client setup and limits: [docs/MCP.md](docs/MCP.md).

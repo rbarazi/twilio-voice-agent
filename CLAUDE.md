@@ -24,7 +24,8 @@ npm run server:start     # Start Twilio server in production
 npm run call             # Test outbound call script
 npm run call:reminder    # Test appointment reminder
 npm run call:survey      # Test survey call
-npm run mcp:smoke        # Offline check of the MCP server (no Twilio/OpenAI calls)
+npm run mcp:smoke        # Offline checks of the MCP server and its OAuth flow (no Twilio/OpenAI calls)
+npm run mcp:view         # Call monitor view in a minimal MCP Apps host (browser)
 ```
 
 ## Required Environment Variables
@@ -37,7 +38,8 @@ Create `.env` from `.env.sample`:
 - `PUBLIC_DOMAIN` - Public HTTPS domain for Twilio webhooks
 - `PORT` - Twilio server port (default: 5050)
 - `LOG_LEVEL` - Logging level (debug, info, warn, error)
-- `MCP_AUTH_TOKEN` - Optional; enables the MCP endpoint at `/twilio/mcp` (min 24 chars)
+- `MCP_AUTH_TOKEN` - Optional; enables the MCP endpoint at `/twilio/mcp` (min 24 chars). Also the owner secret for OAuth approval and the signing-key seed: changing it revokes all MCP clients
+- `MCP_DAILY_CALL_LIMIT` - Optional; calls per 24h through MCP (default 20, 0 = no limit)
 
 ## Architecture
 
@@ -85,10 +87,12 @@ Phone ↔ Twilio ↔ [WebSocket] ↔ Twilio Server ↔ [WebSocket] ↔ OpenAI Re
   - `audio-stream.ts` - Live audio broadcast WebSocket
   - `end-call.ts` - Terminates calls programmatically
   - `health.ts` - Health check endpoint
-  - `mcp.ts` - MCP endpoint (`/twilio/mcp`, Streamable HTTP, token-protected)
+  - `mcp.ts` - MCP endpoint (`/twilio/mcp`, Streamable HTTP; OAuth, bearer token or path token)
 - `server/mcp/` - MCP server for other agents (see `docs/MCP.md`)
   - `server.ts` - Tools (`place_call`, `get_call`, `end_call`, `list_calls`) and the MCP App resource
   - `app/` - Call monitor view; `view.ts` bundles it into one HTML document with esbuild
+  - `oauth.ts` - Single-owner, stateless OAuth 2.1 server (discovery, registration, approval page, tokens)
+  - `call-budget.ts` - Daily limit on calls placed through MCP
 - `server/agents/` - Agent configurations
   - `outbound-task-agent.ts` - Creates RealtimeAgent with task-specific instructions
 - `server/services/` - Core services

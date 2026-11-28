@@ -15,7 +15,8 @@
     "call": "bash scripts/call.sh",
     "call:reminder": "bash scripts/call-reminder.sh",
     "call:survey": "bash scripts/call-survey.sh",
-    "mcp:smoke": "tsx scripts/mcp-smoke.ts"
+    "mcp:smoke": "tsx scripts/mcp-smoke.ts && tsx scripts/mcp-oauth-smoke.ts && tsx scripts/mcp-oauth-client-smoke.ts",
+    "mcp:view": "tsx scripts/mcp-view-harness.ts"
   },
   "dependencies": {
     "@fastify/cors": "^11.1.0",

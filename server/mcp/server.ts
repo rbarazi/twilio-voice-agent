@@ -1,4 +1,4 @@
-import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { McpServer, ResourceTemplate } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import {
   registerAppResource,
@@ -14,7 +14,8 @@ import {
   terminateCall,
 } from '../services/call-control.js';
 import { logger } from '../utils/logger.js';
-import { renderCallAppHtml } from './view.js';
+import { callBudget } from './call-budget.js';
+import { CALL_APP_VERSION, renderCallAppHtml } from './view.js';
 
 /**
  * MCP server for the voice agent, with an MCP App (SEP-1865, spec 2026-01-26).
@@ -28,7 +29,17 @@ import { renderCallAppHtml } from './view.js';
  * as text and `structuredContent`.
  */
 
-export const CALL_APP_URI = 'ui://twilio-voice/call-monitor.html';
+// Hosts cache a view by its URI (ChatGPT in particular), so the URI carries a
+// fingerprint of the view's source: a changed view is a new URI.
+export const CALL_APP_URI = `ui://twilio-voice/call-monitor-${CALL_APP_VERSION}.html`;
+
+// Hosts may also hold a tool list from before the view changed. Any earlier
+// call-monitor URI is answered with the current view.
+const CALL_APP_URI_TEMPLATE = 'ui://twilio-voice/call-monitor{suffix}';
+
+// ChatGPT-specific hints, ignored by other hosts. `widgetAccessible` lets the
+// view call the tool itself (it polls get_call and calls end_call).
+const CHATGPT_WIDGET_ACCESS = { 'openai/widgetAccessible': true };
 
 const VOICES = ['alloy', 'ash', 'ballad', 'coral', 'echo', 'sage', 'verse'] as const;
 const TASK_TYPES = ['appointment_reminder', 'survey', 'notification', 'custom'] as const;
@@ -138,6 +149,21 @@ function unknownCall(callSid: string): CallToolResult {
   );
 }
 
+async function readCallApp(uri: string) {
+  return {
+    contents: [
+      {
+        uri,
+        mimeType: RESOURCE_MIME_TYPE,
+        text: await renderCallAppHtml(),
+        // The view is one self-contained document that talks only to its
+        // host, so it declares no CSP domains and no device permissions.
+        _meta: { ui: { prefersBorder: true } },
+      },
+    ],
+  };
+}
+
 export function createMcpServer(): McpServer {
   const server = new McpServer(
     { name: 'twilio-voice-agent', title: 'Twilio Voice Agent', version: '1.0.0' },
@@ -199,9 +225,14 @@ export function createMcpServer(): McpServer {
         ui: { resourceUri: CALL_APP_URI, visibility: ['model', 'app'] },
         // ChatGPT's pre-standard key for the same link. Harmless elsewhere.
         'openai/outputTemplate': CALL_APP_URI,
+        'openai/toolInvocation/invoking': 'Placing the call…',
+        'openai/toolInvocation/invoked': 'Call started',
+        ...CHATGPT_WIDGET_ACCESS,
       },
     },
     async ({ to, prompt, task_type, context, voice }) => {
+      const refusal = callBudget.take();
+      if (refusal) return fail(refusal);
       try {
         const record = await startOutboundCall({
           to,
@@ -211,6 +242,8 @@ export function createMcpServer(): McpServer {
         });
         return ok(snapshot(record));
       } catch (error) {
+        // A call that never started does not count against the daily limit.
+        callBudget.refund();
         if (error instanceof CallRequestError) return fail(error.message);
         logger.error('MCP place_call failed', error);
         return fail(
@@ -242,7 +275,7 @@ export function createMcpServer(): McpServer {
       },
       outputSchema: callSnapshotShape,
       annotations: { readOnlyHint: true, openWorldHint: true },
-      _meta: { ui: { visibility: ['model', 'app'] } },
+      _meta: { ui: { visibility: ['model', 'app'] }, ...CHATGPT_WIDGET_ACCESS },
     },
     async ({ call_sid, wait_seconds }) => {
       if (!callLog.get(call_sid)) return unknownCall(call_sid);
@@ -274,7 +307,7 @@ export function createMcpServer(): McpServer {
       },
       outputSchema: callSnapshotShape,
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true },
-      _meta: { ui: { visibility: ['model', 'app'] } },
+      _meta: { ui: { visibility: ['model', 'app'] }, ...CHATGPT_WIDGET_ACCESS },
     },
     async ({ call_sid }) => {
       const record = callLog.get(call_sid);
@@ -340,18 +373,14 @@ export function createMcpServer(): McpServer {
       description: 'Live status, transcript and hang-up control for a phone call.',
       mimeType: RESOURCE_MIME_TYPE,
     },
-    async () => ({
-      contents: [
-        {
-          uri: CALL_APP_URI,
-          mimeType: RESOURCE_MIME_TYPE,
-          text: await renderCallAppHtml(),
-          // The view is one self-contained document that talks only to its
-          // host, so it declares no CSP domains and no device permissions.
-          _meta: { ui: { prefersBorder: true } },
-        },
-      ],
-    })
+    async (uri) => readCallApp(uri.href)
+  );
+
+  server.registerResource(
+    'Call monitor (earlier versions)',
+    new ResourceTemplate(CALL_APP_URI_TEMPLATE, { list: undefined }),
+    { mimeType: RESOURCE_MIME_TYPE },
+    async (uri) => readCallApp(uri.href)
   );
 
   return server;

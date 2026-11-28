@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Call monitor harness</title>
+<style>
+  body { margin: 0; padding: 24px; background: #f3f1ec; font: 14px system-ui; }
+  body.dark { background: #141413; color: #f1efea; }
+  nav { margin-bottom: 16px; display: flex; flex-wrap: wrap; gap: 12px; }
+  a { color: inherit; }
+  iframe { width: 100%; max-width: 640px; height: 200px; display: block; border: 1px solid #d6d2c8; border-radius: 12px; background: #fff; }
+  body.dark iframe { border-color: #3a3935; }
+</style>
+<nav>
+  <a href="?scenario=answered">Answered</a>
+  <a href="?scenario=frozen">In progress (try End call)</a>
+  <a href="?scenario=noanswer">No answer</a>
+  <a href="?scenario=error">Not placed</a>
+  <a href="?scenario=answered&theme=dark">Answered, dark</a>
+</nav>
+<iframe id="app" sandbox="allow-scripts" title="Call monitor"></iframe>
+<script src="host.js"></script>
+</html>
